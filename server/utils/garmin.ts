@@ -11,6 +11,19 @@ interface CachedToken {
 // Cached per isolate; a cold start simply fetches a new token.
 let cachedToken: CachedToken | undefined
 
+/** fetch wrapper turning network failures (DNS, offline...) into a clean 503. */
+export async function garminFetch(input: string | URL, init?: RequestInit): Promise<Response> {
+  try {
+    return await fetch(input, init)
+  } catch (error) {
+    const cause = (error as { cause?: { code?: string } }).cause?.code
+    throw createError({
+      statusCode: 503,
+      statusMessage: `Garmin unreachable${cause ? ` (${cause})` : ''}: check your internet connection and DNS`,
+    })
+  }
+}
+
 export function invalidateGarminToken() {
   cachedToken = undefined
 }
@@ -26,7 +39,7 @@ export async function getGarminToken(event: H3Event): Promise<string> {
     throw createError({ statusCode: 500, statusMessage: 'Garmin API key is not configured' })
   }
 
-  const res = await fetch(GARMIN_TOKEN_URL, {
+  const res = await garminFetch(GARMIN_TOKEN_URL, {
     method: 'POST',
     headers: { Authorization: `ApiKey ${garminApiKey}`, Accept: 'application/json' },
   })

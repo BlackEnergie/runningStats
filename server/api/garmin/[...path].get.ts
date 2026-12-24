@@ -12,7 +12,7 @@ export default defineEventHandler(async (event) => {
   }
 
   const call = async () =>
-    fetch(target, {
+    garminFetch(target, {
       headers: { Authorization: `Bearer ${await getGarminToken(event)}`, Accept: 'application/json' },
     })
 
